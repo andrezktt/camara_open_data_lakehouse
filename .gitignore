@@ -1,0 +1,91 @@
+# ==========================================
+# Segredos e Variáveis de Ambiente
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# ==========================================
+# Python & Ambientes Virtuais
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.Python
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ==========================================
+# Dados Brutos, Lakehouse Local e Bancos
+# ==========================================
+data/
+!data/.gitkeep
+raw/
+bronze/
+silver/
+gold/
+warehouse/
+spark-warehouse/
+metastore_db/
+derby.log
+*.parquet
+*.orc
+*.avro
+*.csv
+*.tsv
+*.jsonl
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.sqlite3
+
+# ==========================================
+# Volumes Docker e Storage Local
+# ==========================================
+volumes/
+pgdata/
+postgres_data/
+seaweed_data/
+minio_data/
+metabase_data/
+superset_data/
+
+# ==========================================
+# Orquestração e Transformação (Airflow / Dagster / dbt)
+# ==========================================
+logs/
+airflow/logs/
+airflow/airflow.db
+airflow/airflow-webserver.pid
+airflow/standalone_admin_password.txt
+.dagster/
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+target/
+dbt_packages/
+
+# ==========================================
+# Notebooks, IDEs e Sistema Operacional
+# ==========================================
+.ipynb_checkpoints/
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

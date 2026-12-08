@@ -1,0 +1,81 @@
+# ==========================================
+# Controle de Versão e Segredos
+# ==========================================
+.git/
+.env
+.env.*
+secrets/
+*.pem
+*.key
+
+# ==========================================
+# Ambientes, Dependências e Caches
+# ==========================================
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+
+# ==========================================
+# Lockfiles e Artefatos Gerados (Economia de Contexto)
+# ==========================================
+poetry.lock
+uv.lock
+Pipfile.lock
+package-lock.json
+target/
+dbt_packages/
+build/
+dist/
+*.egg-info/
+
+# ==========================================
+# Dados, Lakehouse, Bancos e Logs
+# ==========================================
+data/
+raw/
+bronze/
+silver/
+gold/
+warehouse/
+spark-warehouse/
+metastore_db/
+volumes/
+pgdata/
+postgres_data/
+seaweed_data/
+minio_data/
+metabase_data/
+superset_data/
+logs/
+.dagster/
+*.parquet
+*.orc
+*.avro
+*.csv
+*.tsv
+*.jsonl
+*.duckdb
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# ==========================================
+# Binários, Mídia e Arquivos de BI
+# ==========================================
+*.pbix
+*.pbit
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.pdf
+*.zip
+*.tar.gz
+.ipynb_checkpoints/
