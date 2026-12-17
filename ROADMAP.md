@@ -15,7 +15,7 @@
 | :--- | :--- | :--- | :---: |
 | **Etapa 0** | `chore/etapa-0-setup-docs` | Kickoff, governança Git/ignore, ADRs, Roadmap e Dicionário v1 | `[x]` |
 | **Etapa 1** | `feat/etapa-1-infra` | Docker Compose (SeaweedFS, Postgres, Python/dbt), Makefile e healthchecks | `[x]` |
-| **Etapa 2** | `feat/etapa-2-ingestao-bronze` | Ingestão resiliente (REST v2 + Bulk JSON), 57ª Legislatura, Bronze imutável + testes | `[ ]` |
+| **Etapa 2** | `feat/etapa-2-ingestao-bronze` | Ingestão resiliente (REST v2 + Bulk JSON), 57ª Legislatura, Bronze imutável + testes | `[x]` |
 | **Etapa 3** | `feat/etapa-3-silver` | Padronização, dedup determinística, estornos, LGPD, Delta Lake (`delta-rs`) + sync staging | `[ ]` |
 | **Etapa 4** | `feat/etapa-4-gold-star-schema` | dbt Core: Star Schema, SCD Type 2, Marts analíticos e suíte de Data Quality | `[ ]` |
 | **Etapa 5** | `feat/etapa-5-orquestracao` | Dagster: Assets particionados, `dagster-dbt`, backfills e Asset Checks | `[ ]` |
@@ -41,12 +41,12 @@
 - [x] **Validação:** Todos os containers `healthy` (~118 MiB RAM total: SeaweedFS 65 MiB, Postgres 43 MiB, App 10 MiB), `bootstrap_infra.py` OK, `ruff check` limpo e `pytest` 4/4 verde (incluindo Delta Lake `delta-rs` + DuckDB S3 no SeaweedFS e PostgreSQL).
 
 ### Etapa 2 — Ingestão Resiliente & Camada Bronze (`feat/etapa-2-ingestao-bronze`)
-- [ ] Implementar cliente HTTP resiliente (`httpx` + rate limit + retry com *exponential backoff + jitter* + timeouts + logs estruturados JSON).
-- [ ] Implementar extratores para a 57ª Legislatura (2023–atual):
+- [x] Implementar cliente HTTP resiliente (`httpx` + rate limit token-bucket + retry com *exponential backoff + jitter* + `Retry-After` + timeouts + logs estruturados JSON).
+- [x] Implementar extratores para a 57ª Legislatura (2023–atual):
   - REST v2: `legislaturas`, `partidos`, `deputados` (+ detalhes), `votacoes` + `votos`, carga incremental mensal de `despesas`.
-  - Bulk JSON oficial: backfill anual de `despesas`, `proposicoes`, `proposicoes_autores`, `proposicoes_temas`.
-- [ ] Gravar dados imutáveis em `s3://bronze/<entidade>/...` com envelope de auditoria (`extracted_at`, `source_url`, `source_mode`, `partition_key`, `record_count`).
-- [ ] **Validação:** Testes unitários (`pytest` com HTTP mocks) cobrindo paginação, retry `429`/`503`, schema Pydantic e execução real de smoke ingestion no SeaweedFS.
+  - Bulk JSON/ZIP oficial: backfill anual de `despesas` (`Ano-{ano}.json.zip`), `proposicoes`, `proposicoes_autores`, `proposicoes_temas`, `votacoes` e `votacoes_votos`.
+- [x] Gravar dados imutáveis em `s3://bronze/<entidade>/...` (`.json.gz`) com envelope de auditoria (`extracted_at`, `source_url`, `source_mode`, `partition_key`, `record_count`, `payload_sha256`).
+- [x] **Validação:** `ruff check` limpo, `pytest` 13/13 verde (9 unitários com mocks HTTP + 4 integração SeaweedFS/Postgres) e smoke real validado contra a API REST v2 (`legislaturas`, `partidos`, `deputados` 9 páginas / 881 regs, `deputados_detalhes`, `despesas` REST) e Bulk oficial 2025 (**655.688 registros** em ~20s / ~26 MB comprimidos no SeaweedFS).
 
 ### Etapa 3 — Camada Silver & Padronização (`feat/etapa-3-silver`)
 - [ ] Implementar transformações `Polars`/`DuckDB` com schema enforcement rigoroso e normalização unificada (REST + Bulk).
@@ -120,4 +120,14 @@
   docker compose exec -T app pytest -m "not integration"
   docker compose exec -T app pytest -m integration -v
   ```
-*(Comandos de ingestão, dbt, Dagster e dashboards serão adicionados aqui à medida que cada etapa for concluída).*
+- **Etapa 2 — Ingestão Bronze (Smoke rápido e Backfill completo 57ª Legislatura):**
+  ```powershell
+  # Smoke rápido (referência + despesas REST + Bulk 2025)
+  docker compose exec -T app python scripts/ingest_bronze.py --entities reference --limit-deputados 10
+  docker compose exec -T app python scripts/ingest_bronze.py --entities despesas --mode rest --year 2025 --month 1 --limit-deputados 5
+  docker compose exec -T app python scripts/ingest_bronze.py --entities despesas proposicoes votacoes --mode bulk --years 2025
+
+  # Backfill completo 57ª Legislatura (2023–2026)
+  docker compose exec -T app python scripts/ingest_bronze.py --entities all --mode bulk --years 2023 2024 2025 2026
+  ```
+*(Comandos de Silver, dbt, Dagster e dashboards serão adicionados aqui à medida que cada etapa for concluída).*

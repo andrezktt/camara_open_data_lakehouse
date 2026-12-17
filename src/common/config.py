@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     # API Câmara dos Deputados (v2 + Bulk)
     camara_api_base_url: str = Field(default="https://dadosabertos.camara.leg.br/api/v2")
     camara_bulk_base_url: str = Field(default="https://dadosabertos.camara.leg.br/arquivos")
+    camara_cotas_bulk_base_url: str = Field(default="https://www.camara.leg.br/cotas")
     camara_legislatura_id: int = Field(default=57)
     camara_start_year: int = Field(default=2023)
     camara_http_timeout_seconds: float = Field(default=30.0)

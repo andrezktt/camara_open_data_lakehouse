@@ -1,4 +1,4 @@
-.PHONY: help env up down restart logs bootstrap health lint format test test-infra
+.PHONY: help env up down down-v restart logs bootstrap health lint format test test-infra ingest-smoke ingest-backfill
 
 COMPOSE := docker compose
 
@@ -42,3 +42,11 @@ test: ## Executa testes unitários (sem dependência de rede externa)
 
 test-infra: ## Executa testes de integração da infraestrutura (SeaweedFS S3, Delta Lake, DuckDB e PostgreSQL)
 	$(COMPOSE) exec -T app pytest -m integration -v
+
+ingest-smoke: ## Executa ingestão Bronze de amostra rápida (referência limitada + despesas REST + despesas Bulk 2025)
+	$(COMPOSE) exec -T app python scripts/ingest_bronze.py --entities reference --limit-deputados 10
+	$(COMPOSE) exec -T app python scripts/ingest_bronze.py --entities despesas --mode rest --year 2025 --month 1 --limit-deputados 5
+	$(COMPOSE) exec -T app python scripts/ingest_bronze.py --entities despesas --mode bulk --years 2025
+
+ingest-backfill: ## Executa backfill completo da 57ª Legislatura (2023-2026) na camada Bronze
+	$(COMPOSE) exec -T app python scripts/ingest_bronze.py --entities all --mode bulk --years 2023 2024 2025 2026
