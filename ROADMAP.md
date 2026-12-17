@@ -16,7 +16,7 @@
 | **Etapa 0** | `chore/etapa-0-setup-docs` | Kickoff, governança Git/ignore, ADRs, Roadmap e Dicionário v1 | `[x]` |
 | **Etapa 1** | `feat/etapa-1-infra` | Docker Compose (SeaweedFS, Postgres, Python/dbt), Makefile e healthchecks | `[x]` |
 | **Etapa 2** | `feat/etapa-2-ingestao-bronze` | Ingestão resiliente (REST v2 + Bulk JSON), 57ª Legislatura, Bronze imutável + testes | `[x]` |
-| **Etapa 3** | `feat/etapa-3-silver` | Padronização, dedup determinística, estornos, LGPD, Delta Lake (`delta-rs`) + sync staging | `[ ]` |
+| **Etapa 3** | `feat/etapa-3-silver` | Padronização, dedup determinística, estornos, LGPD, Delta Lake (`delta-rs`) + sync staging | `[-]` |
 | **Etapa 4** | `feat/etapa-4-gold-star-schema` | dbt Core: Star Schema, SCD Type 2, Marts analíticos e suíte de Data Quality | `[ ]` |
 | **Etapa 5** | `feat/etapa-5-orquestracao` | Dagster: Assets particionados, `dagster-dbt`, backfills e Asset Checks | `[ ]` |
 | **Etapa 6A** | `feat/etapa-6a-dashboard-streamlit` | Dashboard Streamlit Executivo multipágina (Plotly, Dark UI, consumo exclusivo Gold) | `[ ]` |
@@ -49,11 +49,11 @@
 - [x] **Validação:** `ruff check` limpo, `pytest` 13/13 verde (9 unitários com mocks HTTP + 4 integração SeaweedFS/Postgres) e smoke real validado contra a API REST v2 (`legislaturas`, `partidos`, `deputados` 9 páginas / 881 regs, `deputados_detalhes`, `despesas` REST) e Bulk oficial 2025 (**655.688 registros** em ~20s / ~26 MB comprimidos no SeaweedFS).
 
 ### Etapa 3 — Camada Silver & Padronização (`feat/etapa-3-silver`)
-- [ ] Implementar transformações `Polars`/`DuckDB` com schema enforcement rigoroso e normalização unificada (REST + Bulk).
-- [ ] Implementar chave determinística para despesas (tratando `codDocumento = 0`), flag de estornos (`is_estorno`), deduplicação idempotente e mascaramento/hash de CPF (LGPD).
-- [ ] Escrever tabelas **Delta Lake** (`delta-rs`) em `s3://silver/<entidade>` com suporte a reprocessamento idempotente.
-- [ ] Implementar sincronização idempotente `Silver Delta -> PostgreSQL (silver_staging)`.
-- [ ] **Validação:** Reexecutar o mesmo período 2x e comprovar zero duplicidade; validar contagem e somatório financeiro Bronze vs. Silver via testes automatizados.
+- [x] Implementar transformações `Polars` com schema enforcement rigoroso e normalização unificada (REST + Bulk) para as 9 tabelas Silver.
+- [x] Implementar chave determinística `sk_despesa_hash` (tratando `codDocumento = 0`), flag de estornos (`is_estorno`), deduplicação idempotente e mascaramento/hash LGPD de CPFs.
+- [x] Escrever tabelas **Delta Lake** (`delta-rs`) em `s3://silver/<entidade>` com suporte a reprocessamento idempotente.
+- [x] Implementar sincronização atômica e idempotente `Silver Delta -> PostgreSQL (silver_staging)` via `psycopg3 COPY`.
+- [ ] **Validação:** Reexecutar o mesmo período 2x e comprovar zero duplicidade; validar contagem e somatório financeiro Bronze vs. Silver via testes automatizados + inspeção visual (SeaweedFS UI + PostgreSQL).
 
 ### Etapa 4 — Camada Gold (Star Schema) & Data Quality (`feat/etapa-4-gold-star-schema`)
 - [ ] Estruturar projeto `dbt/` (`dbt-postgres`) com `seeds` auxiliares (UF/Região, macro-categorias CEAP, tetos CEAP por UF).

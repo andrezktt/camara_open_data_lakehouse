@@ -1,4 +1,4 @@
-.PHONY: help env up down down-v restart logs bootstrap health lint format test test-infra ingest-smoke ingest-backfill
+.PHONY: help env up down down-v restart logs bootstrap health lint format test test-infra ingest-smoke ingest-backfill silver-run
 
 COMPOSE := docker compose
 
@@ -50,3 +50,6 @@ ingest-smoke: ## Executa ingestão Bronze de amostra rápida (referência limita
 
 ingest-backfill: ## Executa backfill completo da 57ª Legislatura (2023-2026) na camada Bronze
 	$(COMPOSE) exec -T app python scripts/ingest_bronze.py --entities all --mode bulk --years 2023 2024 2025 2026
+
+silver-run: ## Processa todas as tabelas Bronze -> Silver (Delta Lake + PostgreSQL silver_staging)
+	$(COMPOSE) exec -T app python scripts/run_silver.py --entities all
