@@ -1,0 +1,77 @@
+services:
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    container_name: camara_seaweedfs
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8333:8333" # S3-compatible API
+      - "8888:8888" # Filer Web UI
+      - "9333:9333" # Master Web UI
+    volumes:
+      - seaweed_data:/data
+      - ./infra/seaweedfs/entrypoint.sh:/entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9333/cluster/status >/dev/null 2>&1 && wget -qO- http://localhost:8888/ >/dev/null 2>&1 && nc -z localhost 8333"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    mem_limit: 512m
+    networks:
+      - lakehouse_net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: camara_postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-camara_lakehouse}
+      POSTGRES_USER: ${POSTGRES_USER:-camara_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-camara_password_change_me}
+      TZ: ${TZ:-America/Sao_Paulo}
+    ports:
+      - "${POSTGRES_EXTERNAL_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-camara_user} -d ${POSTGRES_DB:-camara_lakehouse}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    mem_limit: 512m
+    networks:
+      - lakehouse_net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: camara_app
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    mem_limit: 1024m
+    networks:
+      - lakehouse_net
+
+volumes:
+  seaweed_data:
+  postgres_data:
+
+networks:
+  lakehouse_net:
+    driver: bridge

@@ -14,7 +14,7 @@
 | Etapa | Branch | Escopo Principal | Status |
 | :--- | :--- | :--- | :---: |
 | **Etapa 0** | `chore/etapa-0-setup-docs` | Kickoff, governança Git/ignore, ADRs, Roadmap e Dicionário v1 | `[x]` |
-| **Etapa 1** | `feat/etapa-1-infra` | Docker Compose (SeaweedFS, Postgres, Python/dbt), Makefile e healthchecks | `[ ]` |
+| **Etapa 1** | `feat/etapa-1-infra` | Docker Compose (SeaweedFS, Postgres, Python/dbt), Makefile e healthchecks | `[x]` |
 | **Etapa 2** | `feat/etapa-2-ingestao-bronze` | Ingestão resiliente (REST v2 + Bulk JSON), 57ª Legislatura, Bronze imutável + testes | `[ ]` |
 | **Etapa 3** | `feat/etapa-3-silver` | Padronização, dedup determinística, estornos, LGPD, Delta Lake (`delta-rs`) + sync staging | `[ ]` |
 | **Etapa 4** | `feat/etapa-4-gold-star-schema` | dbt Core: Star Schema, SCD Type 2, Marts analíticos e suíte de Data Quality | `[ ]` |
@@ -35,10 +35,10 @@
 - [x] Validar regras de ignore via `git check-ignore -v`.
 
 ### Etapa 1 — Infraestrutura Containerizada (`feat/etapa-1-infra`)
-- [ ] Criar `pyproject.toml` (dependências de ingestão, transformação, dbt, Dagster, Streamlit, ruff e pytest).
-- [ ] Configurar `docker-compose.yml` com **SeaweedFS** (`weed server -s3`), **PostgreSQL 16** (init schemas `silver_staging`, `gold` e db `dagster_meta`) e container de aplicação Python.
-- [ ] Criar script de bootstrap de buckets S3 (`bronze`, `silver`, `gold`) e `Makefile` (`make up`, `make down`, `make health`, `make test`).
-- [ ] **Validação:** Todos os containers `healthy`, leitura/escrita S3 validada no SeaweedFS (incluindo escrita Delta via `delta-rs`), conexão Postgres testada e consumo de memória conferido.
+- [x] Criar `pyproject.toml` (dependências core, grupos opcionais `dev`, `dbt`, `orchestration`, `dashboard`, ruff e pytest).
+- [x] Configurar `docker-compose.yml` com **SeaweedFS** (`weed server -s3`), **PostgreSQL 16** (init schemas `silver_staging`, `gold` e db `dagster_meta`) e container de aplicação Python (`Dockerfile` com `uv`).
+- [x] Criar script de bootstrap de buckets S3 (`bronze`, `silver`, `gold`), módulos base `src/common/` e `Makefile` (`make up`, `make down`, `make bootstrap`, `make health`, `make lint`, `make test`, `make test-infra`).
+- [x] **Validação:** Todos os containers `healthy` (~118 MiB RAM total: SeaweedFS 65 MiB, Postgres 43 MiB, App 10 MiB), `bootstrap_infra.py` OK, `ruff check` limpo e `pytest` 4/4 verde (incluindo Delta Lake `delta-rs` + DuckDB S3 no SeaweedFS e PostgreSQL).
 
 ### Etapa 2 — Ingestão Resiliente & Camada Bronze (`feat/etapa-2-ingestao-bronze`)
 - [ ] Implementar cliente HTTP resiliente (`httpx` + rate limit + retry com *exponential backoff + jitter* + timeouts + logs estruturados JSON).
@@ -106,4 +106,18 @@
   ```bash
   git check-ignore -v src/bronze/test.py dbt/models/gold/dim_deputado.sql dbt/seeds/uf_regiao.csv bronze/raw.parquet bi/powerbi/demo.pbix
   ```
-*(Comandos de Docker, ingestão, dbt, Dagster e dashboards serão adicionados aqui à medida que cada etapa for concluída).*
+
+- **Etapa 1 — Subir, provisionar e validar a infraestrutura (Linux/macOS/WSL):**
+  ```bash
+  make up && make bootstrap && make health && make lint && make test && make test-infra
+  ```
+- **Etapa 1 — Equivalente Windows PowerShell (caso `POSTGRES_EXTERNAL_PORT=5433` no `.env`):**
+  ```powershell
+  if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+  docker compose up -d --build
+  docker compose exec -T app python scripts/bootstrap_infra.py
+  docker compose exec -T app ruff check src scripts tests
+  docker compose exec -T app pytest -m "not integration"
+  docker compose exec -T app pytest -m integration -v
+  ```
+*(Comandos de ingestão, dbt, Dagster e dashboards serão adicionados aqui à medida que cada etapa for concluída).*
