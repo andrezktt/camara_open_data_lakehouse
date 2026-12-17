@@ -16,7 +16,7 @@
 - **Mentalidade de Portfólio:** Todo código, script e documentação (`README.md`) deve ser escrito para ser inspecionado por recrutadores técnicos e gestores de dados — limpo, modular, tipado e reproduzível localmente com o mínimo de fricção.
 
 ## 3. Princípios Arquiteturais e de Engenharia de Dados
-- **Stack Tecnológica:** *[A ser preenchida após definição conjunta na fase de Arquitetura/KickOff]*
+- **Stack Tecnológica:** Docker Compose | **Storage / Lakehouse:** SeaweedFS (S3-compatible, Apache 2.0) + Delta Lake (`delta-rs`) | **Ingestão & Silver:** Python 3.12 (`httpx`, `pydantic`, `polars`, `duckdb`, `deltalake`) | **Transformação Gold & Data Quality:** dbt Core (`dbt-postgres`, `dbt snapshots`, `dbt tests`) + `pytest` | **Orquestração & Observabilidade:** Dagster (`dagster-dbt`, Asset Checks, partições/backfill) | **Serving Layer:** PostgreSQL 16 (schema `gold`) | **BI / Dashboards:** Streamlit Executivo (Plotly, Docker) + Power BI (visuais HTML/CSS/SVG via DAX conectados à mesma camada Gold).
 - **Arquitetura Medalhão Obrigatória:**
   - **Bronze (Raw):** Ingestão fiel à origem (imutável), com metadados técnicos de auditoria (timestamp de extração, endpoint de origem, parâmetros/partição) para permitir reprocessamento completo sem novas chamadas à API.
   - **Silver (Trusted/Cleaned):** Schema enforcement rigoroso, deduplicação, padronização de tipos/datas/strings, tratamento de nulos e enriquecimento de chaves de negócio.

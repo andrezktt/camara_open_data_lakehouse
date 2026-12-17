@@ -36,23 +36,24 @@ dist/
 # ==========================================
 # Dados, Lakehouse, Bancos e Logs
 # ==========================================
-data/
-raw/
-bronze/
-silver/
-gold/
-warehouse/
+/data/
+/raw/
+/bronze/
+/silver/
+/gold/
+/warehouse/
 spark-warehouse/
 metastore_db/
-volumes/
+/volumes/
 pgdata/
 postgres_data/
 seaweed_data/
 minio_data/
 metabase_data/
 superset_data/
-logs/
+/logs/
 .dagster/
+dagster_home/
 *.parquet
 *.orc
 *.avro
