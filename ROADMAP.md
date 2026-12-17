@@ -15,7 +15,7 @@
 | :--- | :--- | :--- | :---: |
 | **Etapa 0** | `chore/etapa-0-setup-docs` | Kickoff, governança Git/ignore, ADRs, Roadmap e Dicionário v1 | `[x]` |
 | **Etapa 1** | `feat/etapa-1-infra` | Docker Compose (SeaweedFS, Postgres, Python/dbt), Makefile e healthchecks | `[x]` |
-| **Etapa 2** | `feat/etapa-2-ingestao-bronze` | Ingestão resiliente (REST v2 + Bulk JSON), 57ª Legislatura, Bronze imutável + testes | `[ ]` |
+| **Etapa 2** | `feat/etapa-2-ingestao-bronze` | Ingestão resiliente (REST v2 + Bulk JSON), 57ª Legislatura, Bronze imutável + testes | `[-]` |
 | **Etapa 3** | `feat/etapa-3-silver` | Padronização, dedup determinística, estornos, LGPD, Delta Lake (`delta-rs`) + sync staging | `[ ]` |
 | **Etapa 4** | `feat/etapa-4-gold-star-schema` | dbt Core: Star Schema, SCD Type 2, Marts analíticos e suíte de Data Quality | `[ ]` |
 | **Etapa 5** | `feat/etapa-5-orquestracao` | Dagster: Assets particionados, `dagster-dbt`, backfills e Asset Checks | `[ ]` |
@@ -41,11 +41,11 @@
 - [x] **Validação:** Todos os containers `healthy` (~118 MiB RAM total: SeaweedFS 65 MiB, Postgres 43 MiB, App 10 MiB), `bootstrap_infra.py` OK, `ruff check` limpo e `pytest` 4/4 verde (incluindo Delta Lake `delta-rs` + DuckDB S3 no SeaweedFS e PostgreSQL).
 
 ### Etapa 2 — Ingestão Resiliente & Camada Bronze (`feat/etapa-2-ingestao-bronze`)
-- [ ] Implementar cliente HTTP resiliente (`httpx` + rate limit + retry com *exponential backoff + jitter* + timeouts + logs estruturados JSON).
-- [ ] Implementar extratores para a 57ª Legislatura (2023–atual):
+- [x] Implementar cliente HTTP resiliente (`httpx` + rate limit token-bucket + retry com *exponential backoff + jitter* + `Retry-After` + timeouts + logs estruturados JSON).
+- [x] Implementar extratores para a 57ª Legislatura (2023–atual):
   - REST v2: `legislaturas`, `partidos`, `deputados` (+ detalhes), `votacoes` + `votos`, carga incremental mensal de `despesas`.
-  - Bulk JSON oficial: backfill anual de `despesas`, `proposicoes`, `proposicoes_autores`, `proposicoes_temas`.
-- [ ] Gravar dados imutáveis em `s3://bronze/<entidade>/...` com envelope de auditoria (`extracted_at`, `source_url`, `source_mode`, `partition_key`, `record_count`).
+  - Bulk JSON/ZIP oficial: backfill anual de `despesas` (`Ano-{ano}.json.zip`), `proposicoes`, `proposicoes_autores`, `proposicoes_temas`, `votacoes` e `votacoes_votos`.
+- [x] Gravar dados imutáveis em `s3://bronze/<entidade>/...` (`.json.gz`) com envelope de auditoria (`extracted_at`, `source_url`, `source_mode`, `partition_key`, `record_count`, `payload_sha256`).
 - [ ] **Validação:** Testes unitários (`pytest` com HTTP mocks) cobrindo paginação, retry `429`/`503`, schema Pydantic e execução real de smoke ingestion no SeaweedFS.
 
 ### Etapa 3 — Camada Silver & Padronização (`feat/etapa-3-silver`)
