@@ -1,0 +1,109 @@
+# Roadmap — Câmara Open Data Lakehouse
+
+> Acompanhamento incremental das etapas do projeto conforme o ciclo obrigatório definido em [`GEMINI.md`](./GEMINI.md): **Planejamento → Aprovação → Execução → Validação → Checkpoint**.
+
+## Legenda de Status
+- `[x]` Concluída e validada
+- `[-]` Em andamento
+- `[ ]` Pendente
+
+---
+
+## Visão Geral das Etapas
+
+| Etapa | Branch | Escopo Principal | Status |
+| :--- | :--- | :--- | :---: |
+| **Etapa 0** | `chore/etapa-0-setup-docs` | Kickoff, governança Git/ignore, ADRs, Roadmap e Dicionário v1 | `[x]` |
+| **Etapa 1** | `feat/etapa-1-infra` | Docker Compose (SeaweedFS, Postgres, Python/dbt), Makefile e healthchecks | `[ ]` |
+| **Etapa 2** | `feat/etapa-2-ingestao-bronze` | Ingestão resiliente (REST v2 + Bulk JSON), 57ª Legislatura, Bronze imutável + testes | `[ ]` |
+| **Etapa 3** | `feat/etapa-3-silver` | Padronização, dedup determinística, estornos, LGPD, Delta Lake (`delta-rs`) + sync staging | `[ ]` |
+| **Etapa 4** | `feat/etapa-4-gold-star-schema` | dbt Core: Star Schema, SCD Type 2, Marts analíticos e suíte de Data Quality | `[ ]` |
+| **Etapa 5** | `feat/etapa-5-orquestracao` | Dagster: Assets particionados, `dagster-dbt`, backfills e Asset Checks | `[ ]` |
+| **Etapa 6A** | `feat/etapa-6a-dashboard-streamlit` | Dashboard Streamlit Executivo multipágina (Plotly, Dark UI, consumo exclusivo Gold) | `[ ]` |
+| **Etapa 6B** | `feat/etapa-6b-powerbi-html` | Camada Power BI: medidas DAX + visuais HTML/CSS/SVG, guia de modelo e template `.pbit` | `[ ]` |
+| **Etapa 7** | `feat/etapa-7-enriquecimento-brasilapi` | Enriquecimento seletivo Top N CNPJs (BrasilAPI, Curva ABC, cache TTL) + atualização BI | `[ ]` |
+| **Etapa 8** | `docs/etapa-8-portfolio-polish` | `README.md` executivo, CI (GitHub Actions), revisão final `DATA_DICTIONARY.md` e prints | `[ ]` |
+
+---
+
+## Detalhamento e Critérios de Aceitação
+
+### Etapa 0 — Kickoff, Governança e Documentação Base (`chore/etapa-0-setup-docs`)
+- [x] Ajustar `.gitignore` e `.antigravityignore` (ancoragem `/raw/`, `/bronze/`, `/silver/`, `/gold/`, exceções para seeds/fixtures, `.pbix` ignorado).
+- [x] Atualizar `GEMINI.md` com a stack oficial fechada.
+- [x] Criar `.env.example`, `ARCHITECTURE.md`, `ROADMAP.md` e `DATA_DICTIONARY.md` (v1).
+- [x] Validar regras de ignore via `git check-ignore -v`.
+
+### Etapa 1 — Infraestrutura Containerizada (`feat/etapa-1-infra`)
+- [ ] Criar `pyproject.toml` (dependências de ingestão, transformação, dbt, Dagster, Streamlit, ruff e pytest).
+- [ ] Configurar `docker-compose.yml` com **SeaweedFS** (`weed server -s3`), **PostgreSQL 16** (init schemas `silver_staging`, `gold` e db `dagster_meta`) e container de aplicação Python.
+- [ ] Criar script de bootstrap de buckets S3 (`bronze`, `silver`, `gold`) e `Makefile` (`make up`, `make down`, `make health`, `make test`).
+- [ ] **Validação:** Todos os containers `healthy`, leitura/escrita S3 validada no SeaweedFS (incluindo escrita Delta via `delta-rs`), conexão Postgres testada e consumo de memória conferido.
+
+### Etapa 2 — Ingestão Resiliente & Camada Bronze (`feat/etapa-2-ingestao-bronze`)
+- [ ] Implementar cliente HTTP resiliente (`httpx` + rate limit + retry com *exponential backoff + jitter* + timeouts + logs estruturados JSON).
+- [ ] Implementar extratores para a 57ª Legislatura (2023–atual):
+  - REST v2: `legislaturas`, `partidos`, `deputados` (+ detalhes), `votacoes` + `votos`, carga incremental mensal de `despesas`.
+  - Bulk JSON oficial: backfill anual de `despesas`, `proposicoes`, `proposicoes_autores`, `proposicoes_temas`.
+- [ ] Gravar dados imutáveis em `s3://bronze/<entidade>/...` com envelope de auditoria (`extracted_at`, `source_url`, `source_mode`, `partition_key`, `record_count`).
+- [ ] **Validação:** Testes unitários (`pytest` com HTTP mocks) cobrindo paginação, retry `429`/`503`, schema Pydantic e execução real de smoke ingestion no SeaweedFS.
+
+### Etapa 3 — Camada Silver & Padronização (`feat/etapa-3-silver`)
+- [ ] Implementar transformações `Polars`/`DuckDB` com schema enforcement rigoroso e normalização unificada (REST + Bulk).
+- [ ] Implementar chave determinística para despesas (tratando `codDocumento = 0`), flag de estornos (`is_estorno`), deduplicação idempotente e mascaramento/hash de CPF (LGPD).
+- [ ] Escrever tabelas **Delta Lake** (`delta-rs`) em `s3://silver/<entidade>` com suporte a reprocessamento idempotente.
+- [ ] Implementar sincronização idempotente `Silver Delta -> PostgreSQL (silver_staging)`.
+- [ ] **Validação:** Reexecutar o mesmo período 2x e comprovar zero duplicidade; validar contagem e somatório financeiro Bronze vs. Silver via testes automatizados.
+
+### Etapa 4 — Camada Gold (Star Schema) & Data Quality (`feat/etapa-4-gold-star-schema`)
+- [ ] Estruturar projeto `dbt/` (`dbt-postgres`) com `seeds` auxiliares (UF/Região, macro-categorias CEAP, tetos CEAP por UF).
+- [ ] Implementar `dbt snapshot` para **SCD Type 2** de `dim_deputado`.
+- [ ] Construir dimensões conformadas (`dim_tempo`, `dim_legislatura`, `dim_partido`, `dim_deputado`, `dim_fornecedor`, `dim_categoria_despesa`, `dim_proposicao`, `dim_votacao`).
+- [ ] Construir tabelas Fato (`fct_despesas_ceap`, `fct_proposicoes_autoria`, `fct_votos_parlamentares`).
+- [ ] Construir Data Marts analíticos (`mart_ceap_outliers`, `mart_fornecedores_concentracao`, `mart_perfil_parlamentar`).
+- [ ] Implementar testes dbt (`unique`, `not_null`, `relationships`, `accepted_values` + testes singulares de reconciliação financeira Silver vs. Gold) e exportação opcional para `s3://gold/`.
+- [ ] **Validação:** `dbt build` 100% verde, queries SQL de conferência no Postgres e geração de `dbt docs`.
+
+### Etapa 5 — Orquestração, Partições & Observabilidade (`feat/etapa-5-orquestracao`)
+- [ ] Estruturar projeto Dagster (`src/orchestration/`) com *Software-Defined Assets* para Bronze, Silver e integração `dagster-dbt` para Gold.
+- [ ] Configurar partições mensais/anuais para backfill controlado da 57ª Legislatura e schedule mensal incremental.
+- [ ] Implementar *Asset Checks* de qualidade e metadados de materialização (contagens, totais BRL, duração).
+- [ ] **Validação:** Subir UI do Dagster (`localhost:3000`), materializar uma partição end-to-end (Bronze → Silver → Gold) e validar backfill sem duplicação.
+
+### Etapa 6A — Dashboard Analítico Executivo (Streamlit) (`feat/etapa-6a-dashboard-streamlit`)
+- [ ] Construir aplicação multipágina em `dashboard/` conectada exclusivamente ao schema `gold` do PostgreSQL (com cache de queries).
+- [ ] Implementar as 4 visões analíticas:
+  1. **Visão Executiva & Financeira (CEAP):** KPIs, evolução temporal, ranking/média por partido/UF/categoria e detector de outliers estatísticos.
+  2. **Fornecedores & Transparência:** Curva ABC, concentração (HHI / Top 5 share), recorrência mensal e abrangência de gabinetes.
+  3. **Atividade Legislativa:** Volume por tipo/tema, participação em votações nominais e dispersão custo × produção legislativa (com notas metodológicas claras).
+  4. **Drill-Down (Parlamentar / Partido):** Perfil individual comparado à mediana da Câmara, do Partido e da UF.
+- [ ] Aplicar design system dark/minimalista, formatação BRL/percentuais e notas metodológicas explícitas.
+- [ ] **Validação:** Container Streamlit no ar (`localhost:8501`), testes de queries da camada Gold e verificação de filtros cruzados sem erros.
+
+### Etapa 6B — Camada Power BI com Visuais HTML/DAX (`feat/etapa-6b-powerbi-html`)
+- [ ] Validar views/índices do schema `gold` para consumo otimizado via conector PostgreSQL do Power BI Desktop (`localhost:5432`).
+- [ ] Criar `bi/powerbi/` com biblioteca de medidas DAX (`measures_core.dax` e `measures_html_visuals.dax`) para cards KPI executivos, barras de benchmark vs. mediana, badges de outlier e rodapés metodológicos usando o visual *HTML Content*.
+- [ ] Documentar relacionamentos do Star Schema, instruções de importação no Power BI Desktop e adicionar template `.pbit` / screenshots de evidência.
+- [ ] **Validação:** Conferência de consistência numérica das métricas DAX frente às queries da camada Gold.
+
+### Etapa 7 (Evolutiva) — Enriquecimento de Fornecedores via BrasilAPI (`feat/etapa-7-enriquecimento-brasilapi`)
+- [ ] Implementar ingestor seletivo dos Top N CNPJs (Curva ABC da CEAP) com rate limit estrito (1 req/s), cache persistente em Bronze/Silver (TTL 90 dias) e degradação graciosa.
+- [ ] Enriquecer `dim_fornecedor` (CNAE, porte, UF/município, data de abertura, situação cadastral) e adicionar novos checks de qualidade.
+- [ ] Expandir aba de Fornecedores no Streamlit e medidas HTML/DAX no Power BI (ex.: empresas recém-abertas, distribuição por CNAE e UF).
+- [ ] **Validação:** Testes unitários com mocks, execução controlada de amostra real e verificação de cache (zero rechamada para CNPJs já cacheados).
+
+### Etapa 8 — Polimento de Portfólio & CI (`docs/etapa-8-portfolio-polish`)
+- [ ] Escrever `README.md` de nível executivo (contexto de negócio, diagrama de arquitetura, guia "up & running" em poucos comandos, screenshots dos dois dashboards).
+- [ ] Revisar `DATA_DICTIONARY.md` e `ARCHITECTURE.md` refletindo 100% do estado final implementado.
+- [ ] Configurar GitHub Actions (`.github/workflows/ci.yml`) rodando `ruff`, `pytest` e validação de parsing `dbt parse`.
+- [ ] **Validação:** Workflow CI verde e teste limpo de reprodutibilidade a partir de `.env.example`.
+
+---
+
+## Comandos Úteis (Atualizado a cada Etapa)
+
+- **Etapa 0 — Validar regras de `.gitignore`:**
+  ```bash
+  git check-ignore -v src/bronze/test.py dbt/models/gold/dim_deputado.sql dbt/seeds/uf_regiao.csv bronze/raw.parquet bi/powerbi/demo.pbix
+  ```
+*(Comandos de Docker, ingestão, dbt, Dagster e dashboards serão adicionados aqui à medida que cada etapa for concluída).*

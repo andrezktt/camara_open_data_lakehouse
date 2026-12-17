@@ -30,13 +30,13 @@ htmlcov/
 # ==========================================
 # Dados Brutos, Lakehouse Local e Bancos
 # ==========================================
-data/
-!data/.gitkeep
-raw/
-bronze/
-silver/
-gold/
-warehouse/
+/data/
+!/data/.gitkeep
+/raw/
+/bronze/
+/silver/
+/gold/
+/warehouse/
 spark-warehouse/
 metastore_db/
 derby.log
@@ -46,6 +46,8 @@ derby.log
 *.csv
 *.tsv
 *.jsonl
+!dbt/seeds/**/*.csv
+!tests/fixtures/**
 *.duckdb
 *.duckdb.wal
 *.db
@@ -55,7 +57,7 @@ derby.log
 # ==========================================
 # Volumes Docker e Storage Local
 # ==========================================
-volumes/
+/volumes/
 pgdata/
 postgres_data/
 seaweed_data/
@@ -64,19 +66,21 @@ metabase_data/
 superset_data/
 
 # ==========================================
-# Orquestração e Transformação (Airflow / Dagster / dbt)
+# Orquestração, Transformação e BI
 # ==========================================
-logs/
+/logs/
 airflow/logs/
 airflow/airflow.db
 airflow/airflow-webserver.pid
 airflow/standalone_admin_password.txt
 .dagster/
+dagster_home/
 dbt/target/
 dbt/dbt_packages/
 dbt/logs/
-target/
+/target/
 dbt_packages/
+*.pbix
 
 # ==========================================
 # Notebooks, IDEs e Sistema Operacional
