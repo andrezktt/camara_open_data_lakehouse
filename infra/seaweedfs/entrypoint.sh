@@ -34,7 +34,7 @@ exec weed server \
   -ip=seaweedfs \
   -ip.bind=0.0.0.0 \
   -master.volumeSizeLimitMB=256 \
-  -volume.max=10 \
+  -volume.max=0 \
   -filer \
   -s3 \
   -s3.port=8333 \

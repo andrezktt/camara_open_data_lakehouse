@@ -73,7 +73,8 @@ models:
         data_tests:
           - not_null
           - accepted_values:
-              values: ["PJ", "PF", "NAO_INFORMADO"]
+              arguments:
+                values: ["PJ", "PF", "NAO_INFORMADO"]
 
   - name: dim_categoria_despesa
     description: "Categorias oficiais de despesas da CEAP agrupadas em macro-categorias analíticas."
@@ -134,44 +135,51 @@ models:
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_tempo')
-              field: sk_tempo
+              arguments:
+                to: ref('dim_tempo')
+                field: sk_tempo
       - name: sk_tempo_competencia
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_tempo')
-              field: sk_tempo
+              arguments:
+                to: ref('dim_tempo')
+                field: sk_tempo
       - name: sk_deputado
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_deputado')
-              field: sk_deputado
+              arguments:
+                to: ref('dim_deputado')
+                field: sk_deputado
       - name: sk_partido
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_partido')
-              field: sk_partido
+              arguments:
+                to: ref('dim_partido')
+                field: sk_partido
       - name: sk_legislatura
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_legislatura')
-              field: sk_legislatura
+              arguments:
+                to: ref('dim_legislatura')
+                field: sk_legislatura
       - name: sk_fornecedor
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_fornecedor')
-              field: sk_fornecedor
+              arguments:
+                to: ref('dim_fornecedor')
+                field: sk_fornecedor
       - name: sk_categoria_despesa
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_categoria_despesa')
-              field: sk_categoria_despesa
+              arguments:
+                to: ref('dim_categoria_despesa')
+                field: sk_categoria_despesa
       - name: valor_liquido
         data_tests:
           - not_null
@@ -190,32 +198,37 @@ models:
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_tempo')
-              field: sk_tempo
+              arguments:
+                to: ref('dim_tempo')
+                field: sk_tempo
       - name: sk_deputado
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_deputado')
-              field: sk_deputado
+              arguments:
+                to: ref('dim_deputado')
+                field: sk_deputado
       - name: sk_partido
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_partido')
-              field: sk_partido
+              arguments:
+                to: ref('dim_partido')
+                field: sk_partido
       - name: sk_legislatura
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_legislatura')
-              field: sk_legislatura
+              arguments:
+                to: ref('dim_legislatura')
+                field: sk_legislatura
       - name: sk_proposicao
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_proposicao')
-              field: sk_proposicao
+              arguments:
+                to: ref('dim_proposicao')
+                field: sk_proposicao
       - name: peso_autoria_fracionado
         data_tests:
           - not_null
@@ -231,32 +244,37 @@ models:
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_tempo')
-              field: sk_tempo
+              arguments:
+                to: ref('dim_tempo')
+                field: sk_tempo
       - name: sk_deputado
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_deputado')
-              field: sk_deputado
+              arguments:
+                to: ref('dim_deputado')
+                field: sk_deputado
       - name: sk_partido
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_partido')
-              field: sk_partido
+              arguments:
+                to: ref('dim_partido')
+                field: sk_partido
       - name: sk_legislatura
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_legislatura')
-              field: sk_legislatura
+              arguments:
+                to: ref('dim_legislatura')
+                field: sk_legislatura
       - name: sk_votacao
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_votacao')
-              field: sk_votacao
+              arguments:
+                to: ref('dim_votacao')
+                field: sk_votacao
       - name: tipo_voto
         data_tests:
           - not_null
