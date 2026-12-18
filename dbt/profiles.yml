@@ -1,0 +1,13 @@
+camara_lakehouse:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'postgres') }}"
+      port: "{{ env_var('POSTGRES_PORT', '5432') | int }}"
+      user: "{{ env_var('POSTGRES_USER', 'camara_user') }}"
+      pass: "{{ env_var('POSTGRES_PASSWORD', 'camara_password_change_me') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'camara_lakehouse') }}"
+      schema: "{{ env_var('POSTGRES_SCHEMA_GOLD', 'gold') }}"
+      threads: 4
+      keepalives_idle: 0

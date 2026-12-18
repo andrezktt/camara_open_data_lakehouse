@@ -1,0 +1,304 @@
+version: 2
+
+models:
+  # ==========================================================================
+  # DIMENSÕES CONFORMADAS (Star Schema)
+  # ==========================================================================
+  - name: dim_tempo
+    description: "Dimensão calendário diária (2015–2028) + linha sentinel -1 para datas ausentes/inválidas."
+    columns:
+      - name: sk_tempo
+        description: "Chave primária inteira no formato YYYYMMDD (ou -1 para sentinel)."
+        data_tests:
+          - unique
+          - not_null
+      - name: ano_mes
+        data_tests:
+          - not_null
+
+  - name: dim_legislatura
+    description: "Histórico oficial de legislaturas da Câmara dos Deputados + sentinel -1."
+    columns:
+      - name: sk_legislatura
+        data_tests:
+          - unique
+          - not_null
+      - name: id_legislatura
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_partido
+    description: "Dimensão de partidos políticos incluindo legendas históricas/inferidas e sentinel NAO_INFORMADO."
+    columns:
+      - name: sk_partido
+        data_tests:
+          - unique
+          - not_null
+      - name: sigla_partido
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_deputado
+    description: "Dimensão SCD Type 2 de deputados federais (via snap_deputado), enriquecida com região/teto CEAP por UF + sentinel Liderança (-1)."
+    columns:
+      - name: sk_deputado
+        description: "Surrogate key única por versão histórica do parlamentar."
+        data_tests:
+          - unique
+          - not_null
+      - name: id_deputado
+        data_tests:
+          - not_null
+      - name: nome_parlamentar
+        data_tests:
+          - not_null
+      - name: is_current
+        data_tests:
+          - not_null
+
+  - name: dim_fornecedor
+    description: "Dimensão deduplicada de fornecedores da CEAP com proteção LGPD para PF e estrutura pronta para enriquecimento BrasilAPI (Etapa 7)."
+    columns:
+      - name: sk_fornecedor
+        data_tests:
+          - unique
+          - not_null
+      - name: documento_fornecedor_key
+        data_tests:
+          - unique
+          - not_null
+      - name: tipo_pessoa
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ["PJ", "PF", "NAO_INFORMADO"]
+
+  - name: dim_categoria_despesa
+    description: "Categorias oficiais de despesas da CEAP agrupadas em macro-categorias analíticas."
+    columns:
+      - name: sk_categoria_despesa
+        data_tests:
+          - unique
+          - not_null
+      - name: tipo_despesa
+        data_tests:
+          - unique
+          - not_null
+      - name: macro_categoria
+        data_tests:
+          - not_null
+
+  - name: dim_proposicao
+    description: "Dimensão de proposições legislativas enriquecida com tema principal e lista consolidada de temas."
+    columns:
+      - name: sk_proposicao
+        data_tests:
+          - unique
+          - not_null
+      - name: id_proposicao
+        data_tests:
+          - unique
+          - not_null
+      - name: is_tipo_principal
+        data_tests:
+          - not_null
+
+  - name: dim_votacao
+    description: "Dimensão de votações em plenário e comissões com flag de votação nominal."
+    columns:
+      - name: sk_votacao
+        data_tests:
+          - unique
+          - not_null
+      - name: id_votacao
+        data_tests:
+          - unique
+          - not_null
+      - name: is_votacao_nominal
+        data_tests:
+          - not_null
+
+  # ==========================================================================
+  # TABELAS FATO
+  # ==========================================================================
+  - name: fct_despesas_ceap
+    description: "Fato transacional da Cota Parlamentar (grão: 1 linha por lançamento/parcela de despesa)."
+    columns:
+      - name: sk_despesa
+        data_tests:
+          - unique
+          - not_null
+      - name: sk_tempo_documento
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_tempo')
+              field: sk_tempo
+      - name: sk_tempo_competencia
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_tempo')
+              field: sk_tempo
+      - name: sk_deputado
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_deputado')
+              field: sk_deputado
+      - name: sk_partido
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_partido')
+              field: sk_partido
+      - name: sk_legislatura
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_legislatura')
+              field: sk_legislatura
+      - name: sk_fornecedor
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_fornecedor')
+              field: sk_fornecedor
+      - name: sk_categoria_despesa
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_categoria_despesa')
+              field: sk_categoria_despesa
+      - name: valor_liquido
+        data_tests:
+          - not_null
+      - name: is_estorno
+        data_tests:
+          - not_null
+
+  - name: fct_proposicoes_autoria
+    description: "Fato de produção legislativa (grão: 1 linha por vínculo único entre Deputado e Proposição)."
+    columns:
+      - name: sk_proposicao_autoria
+        data_tests:
+          - unique
+          - not_null
+      - name: sk_tempo_apresentacao
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_tempo')
+              field: sk_tempo
+      - name: sk_deputado
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_deputado')
+              field: sk_deputado
+      - name: sk_partido
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_partido')
+              field: sk_partido
+      - name: sk_legislatura
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_legislatura')
+              field: sk_legislatura
+      - name: sk_proposicao
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_proposicao')
+              field: sk_proposicao
+      - name: peso_autoria_fracionado
+        data_tests:
+          - not_null
+
+  - name: fct_votos_parlamentares
+    description: "Fato de votação nominal (grão: 1 linha por voto individual registrado de Deputado em Votação)."
+    columns:
+      - name: sk_voto
+        data_tests:
+          - unique
+          - not_null
+      - name: sk_tempo
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_tempo')
+              field: sk_tempo
+      - name: sk_deputado
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_deputado')
+              field: sk_deputado
+      - name: sk_partido
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_partido')
+              field: sk_partido
+      - name: sk_legislatura
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_legislatura')
+              field: sk_legislatura
+      - name: sk_votacao
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_votacao')
+              field: sk_votacao
+      - name: tipo_voto
+        data_tests:
+          - not_null
+
+  # ==========================================================================
+  # DATA MARTS ANALÍTICOS (Camada Semântica para BI)
+  # ==========================================================================
+  - name: mart_ceap_outliers
+    description: "Detector estatístico de outliers em lançamentos CEAP via IQR, P95 e Z-score robusto (MAD) por mês e categoria."
+    columns:
+      - name: sk_despesa
+        data_tests:
+          - unique
+          - not_null
+      - name: is_outlier_iqr
+        data_tests:
+          - not_null
+      - name: is_outlier_severo
+        data_tests:
+          - not_null
+
+  - name: mart_fornecedores_concentracao
+    description: "Concentração de fornecedores por parlamentar/ano (shares Top 1, Top 5 e índice HHI 0..10.000)."
+    columns:
+      - name: sk_concentracao
+        data_tests:
+          - unique
+          - not_null
+      - name: indice_hhi
+        data_tests:
+          - not_null
+
+  - name: mart_perfil_parlamentar
+    description: "Visão executiva anual consolidada por parlamentar: gastos CEAP, benchmarks vs. medianas da Câmara/Partido/UF, rankings, proposições e participação em votações."
+    columns:
+      - name: sk_perfil
+        data_tests:
+          - unique
+          - not_null
+      - name: total_gasto_liquido_brl
+        data_tests:
+          - not_null
+      - name: ranking_gasto_camara
+        data_tests:
+          - not_null

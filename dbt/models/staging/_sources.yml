@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: silver_staging
+    schema: silver_staging
+    description: "Tabelas padronizadas sincronizadas a partir da camada Silver Delta Lake (SeaweedFS)."
+    tables:
+      - name: legislaturas
+        description: "Histórico de legislaturas da Câmara dos Deputados."
+      - name: partidos
+        description: "Partidos políticos com representação na 57ª Legislatura."
+      - name: deputados
+        description: "Cadastro deduplicado de deputados federais (sem CPF por LGPD)."
+      - name: despesas_ceap
+        description: "Lançamentos da Cota Parlamentar (CEAP) unificados (Bulk + REST) com LGPD e flags de estorno."
+      - name: proposicoes
+        description: "Proposições legislativas apresentadas, com flag is_tipo_principal."
+      - name: proposicoes_autores
+        description: "Vínculos de autoria entre proposições e parlamentares/órgãos."
+      - name: proposicoes_temas
+        description: "Classificação temática das proposições legislativas."
+      - name: votacoes
+        description: "Votações registradas em plenário e comissões."
+      - name: votacoes_votos
+        description: "Votos nominais individuais registrados pelos deputados."
