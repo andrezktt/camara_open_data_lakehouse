@@ -1,0 +1,49 @@
+name: camara_lakehouse
+version: "1.0.0"
+config-version: 2
+
+profile: camara_lakehouse
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+seeds:
+  camara_lakehouse:
+    +schema: silver_staging
+    uf_regiao:
+      +column_types:
+        sigla_uf: varchar(2)
+        nome_uf: varchar(50)
+        regiao: varchar(20)
+        teto_ceap_mensal_brl: numeric(12,2)
+    ceap_macro_categorias:
+      +column_types:
+        tipo_despesa_normalizado: text
+        macro_categoria: varchar(60)
+
+models:
+  camara_lakehouse:
+    staging:
+      +schema: silver_staging
+      +materialized: view
+    gold:
+      +schema: gold
+      +materialized: table
+      dimensions:
+        +tags: ["gold", "dimension"]
+      facts:
+        +tags: ["gold", "fact"]
+      marts:
+        +tags: ["gold", "mart"]
+
+snapshots:
+  camara_lakehouse:
+    +target_schema: dbt_snapshots

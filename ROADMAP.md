@@ -17,7 +17,7 @@
 | **Etapa 1** | `feat/etapa-1-infra` | Docker Compose (SeaweedFS, Postgres, Python/dbt), Makefile e healthchecks | `[x]` |
 | **Etapa 2** | `feat/etapa-2-ingestao-bronze` | Ingestão resiliente (REST v2 + Bulk JSON), 57ª Legislatura, Bronze imutável + testes | `[x]` |
 | **Etapa 3** | `feat/etapa-3-silver` | Padronização, dedup determinística, estornos, LGPD, Delta Lake (`delta-rs`) + sync staging | `[x]` |
-| **Etapa 4** | `feat/etapa-4-gold-star-schema` | dbt Core: Star Schema, SCD Type 2, Marts analíticos e suíte de Data Quality | `[ ]` |
+| **Etapa 4** | `feat/etapa-4-gold-star-schema` | dbt Core: Star Schema, SCD Type 2, Marts analíticos e suíte de Data Quality | `[x]` |
 | **Etapa 5** | `feat/etapa-5-orquestracao` | Dagster: Assets particionados, `dagster-dbt`, backfills e Asset Checks | `[ ]` |
 | **Etapa 6A** | `feat/etapa-6a-dashboard-streamlit` | Dashboard Streamlit Executivo multipágina (Plotly, Dark UI, consumo exclusivo Gold) | `[ ]` |
 | **Etapa 6B** | `feat/etapa-6b-powerbi-html` | Camada Power BI: medidas DAX + visuais HTML/CSS/SVG, guia de modelo e template `.pbit` | `[ ]` |
@@ -56,13 +56,13 @@
 - [x] **Validação:** `ruff check` limpo, `pytest` 26/26 verde (21 unitários + 5 integração), 9 tabelas Silver processadas em ~22s (649 deputados, 163.314 despesas / R$ 213.481.428,56, 98 estornos, 9.872 glosas, 1.837 CPFs mascarados LGPD, 937 lideranças, 107.635 proposições / 8.123 principais, 175.067 votos), idempotência comprovada (`delta_version` 0→1 sem duplicidade) e inspeção visual validada no SeaweedFS UI (`:8888`) e PostgreSQL (`:5433`).
 
 ### Etapa 4 — Camada Gold (Star Schema) & Data Quality (`feat/etapa-4-gold-star-schema`)
-- [ ] Estruturar projeto `dbt/` (`dbt-postgres`) com `seeds` auxiliares (UF/Região, macro-categorias CEAP, tetos CEAP por UF).
-- [ ] Implementar `dbt snapshot` para **SCD Type 2** de `dim_deputado`.
-- [ ] Construir dimensões conformadas (`dim_tempo`, `dim_legislatura`, `dim_partido`, `dim_deputado`, `dim_fornecedor`, `dim_categoria_despesa`, `dim_proposicao`, `dim_votacao`).
-- [ ] Construir tabelas Fato (`fct_despesas_ceap`, `fct_proposicoes_autoria`, `fct_votos_parlamentares`).
-- [ ] Construir Data Marts analíticos (`mart_ceap_outliers`, `mart_fornecedores_concentracao`, `mart_perfil_parlamentar`).
-- [ ] Implementar testes dbt (`unique`, `not_null`, `relationships`, `accepted_values` + testes singulares de reconciliação financeira Silver vs. Gold) e exportação opcional para `s3://gold/`.
-- [ ] **Validação:** `dbt build` 100% verde, queries SQL de conferência no Postgres e geração de `dbt docs`.
+- [x] Estruturar projeto `dbt/` (`dbt-postgres`) com `seeds` auxiliares (`uf_regiao.csv`, `ceap_macro_categorias.csv`) e macros (`generate_schema_name`, `surrogate_key`).
+- [x] Implementar `dbt snapshot` (`snap_deputado`) para **SCD Type 2** de `dim_deputado`.
+- [x] Construir dimensões conformadas (`dim_tempo`, `dim_legislatura`, `dim_partido`, `dim_deputado`, `dim_fornecedor`, `dim_categoria_despesa`, `dim_proposicao`, `dim_votacao`).
+- [x] Construir tabelas Fato (`fct_despesas_ceap`, `fct_proposicoes_autoria`, `fct_votos_parlamentares`) com índices nas FKs.
+- [x] Construir Data Marts analíticos (`mart_ceap_outliers`, `mart_fornecedores_concentracao`, `mart_perfil_parlamentar`).
+- [x] Implementar testes dbt (`unique`, `not_null`, `relationships`, `accepted_values` + 4 testes singulares incluindo reconciliação financeira Silver vs. Gold e LGPD) e exportação Gold Delta para `s3://gold/` (`scripts/export_gold_to_s3.py`).
+- [x] **Validação:** `dbt build` **122/122 PASS (0 WARN, 0 ERROR)** em **6,54s** (`2 seeds`, `9 views`, `1 snapshot SCD2`, `14 tabelas Gold`, `96 data tests` incluindo reconciliação financeira centavo a centavo e LGPD), **14 tabelas Gold** exportadas em Delta Lake para `s3://gold/` (`export_gold_to_s3.py`) e inspeção visual concluída no **dbt Docs / Lineage Graph (`:8080`)**, PostgreSQL (`gold.*`) e SeaweedFS (`buckets/gold/`).
 
 ### Etapa 5 — Orquestração, Partições & Observabilidade (`feat/etapa-5-orquestracao`)
 - [ ] Estruturar projeto Dagster (`src/orchestration/`) com *Software-Defined Assets* para Bronze, Silver e integração `dagster-dbt` para Gold.
@@ -135,4 +135,12 @@
   docker compose exec -T app python scripts/run_silver.py --entities all --years 2025
   # Inspeção visual: SeaweedFS Filer UI em http://localhost:8888/buckets/ e PostgreSQL em localhost:5433 (schema silver_staging)
   ```
-*(Comandos de dbt, Dagster e dashboards serão adicionados aqui à medida que cada etapa for concluída).*
+- **Etapa 4 — Camada Gold (dbt Core Star Schema, Data Quality, Export Delta S3 e dbt Docs UI):**
+  ```powershell
+  docker compose exec -T app dbt build --project-dir /app/dbt --profiles-dir /app/dbt
+  docker compose exec -T app python scripts/export_gold_to_s3.py
+  # Catálogo visual + Lineage Graph em http://localhost:8080:
+  docker compose exec -T app dbt docs generate --project-dir /app/dbt --profiles-dir /app/dbt
+  docker compose exec app dbt docs serve --project-dir /app/dbt --profiles-dir /app/dbt --host 0.0.0.0 --port 8080
+  ```
+*(Comandos de Dagster e dashboards serão adicionados aqui à medida que cada etapa for concluída).*

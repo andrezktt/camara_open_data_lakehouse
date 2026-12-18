@@ -1,4 +1,4 @@
-.PHONY: help env up down down-v restart logs bootstrap health lint format test test-infra ingest-smoke ingest-backfill silver-run
+.PHONY: help env up down down-v restart logs bootstrap health lint format test test-infra ingest-smoke ingest-backfill silver-run dbt-build dbt-docs gold-export
 
 COMPOSE := docker compose
 
@@ -53,3 +53,13 @@ ingest-backfill: ## Executa backfill completo da 57ª Legislatura (2023-2026) na
 
 silver-run: ## Processa todas as tabelas Bronze -> Silver (Delta Lake + PostgreSQL silver_staging)
 	$(COMPOSE) exec -T app python scripts/run_silver.py --entities all
+
+dbt-build: ## Executa seeds, snapshots (SCD2), modelos Gold Star Schema e todos os testes de Data Quality
+	$(COMPOSE) exec -T app dbt build --project-dir /app/dbt --profiles-dir /app/dbt
+
+dbt-docs: ## Gera e serve o catálogo visual dbt Docs + Lineage Graph em http://localhost:8080
+	$(COMPOSE) exec -T app dbt docs generate --project-dir /app/dbt --profiles-dir /app/dbt
+	$(COMPOSE) exec app dbt docs serve --project-dir /app/dbt --profiles-dir /app/dbt --host 0.0.0.0 --port 8080
+
+gold-export: ## Exporta as 14 tabelas Gold do PostgreSQL para Delta Lake em s3://gold/ (SeaweedFS)
+	$(COMPOSE) exec -T app python scripts/export_gold_to_s3.py
